@@ -54,29 +54,7 @@
  
  */
 -- 2 task
--- Creating new user with onlu connecting ability
-CREATE ROLE rentaluser LOGIN PASSWORD 'rentalpassword' NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT;
-GRANT CONNECT ON DATABASE dvdrental TO rentaluser;
--- Ensure the role has no table permissions initially
-REVOKE ALL ON ALL TABLES IN SCHEMA public
-FROM rentaluser;
--- Giving for new user reading permission for customer table 
-GRANT USAGE ON SCHEMA public TO rentaluser;
-GRANT SELECT ON public.customer TO rentaluser;
--- creating new group
-CREATE ROLE rental NOLOGIN;
--- adding new user to the group
-GRANT rental TO rentaluser;
--- granting access to the group rental
-GRANT INSERT,
-    UPDATE ON TABLE public.rental TO rental;
-GRANT USAGE,
-    SELECT ON SEQUENCE public.rental_rental_id_seq TO rental;
-GRANT USAGE ON SCHEMA public TO rental;
--- no we need to swich connection to the rental user and test if this works
-SELECT current_user;
--- 2 task
--- Creating new user with onlu connecting ability
+-- Creating new user with only connecting ability
 CREATE ROLE rentaluser LOGIN PASSWORD 'rentalpassword' NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT;
 GRANT CONNECT ON DATABASE dvdrental TO rentaluser;
 -- Ensure the role has no table permissions initially
@@ -124,6 +102,7 @@ GROUP BY c.customer_id,
 HAVING COUNT(DISTINCT r.rental_id) > 0
     AND COUNT(DISTINCT p.payment_id) > 0
 LIMIT 1;
+-- we found the customer_id = 1 and chose him as a test_client
 -- creating the role
 CREATE ROLE client_dominykas_ulevic LOGIN PASSWORD 'client-password' NOSUPERUSER NOCREATEDB NOCREATEROLE INHERIT;
 -- granting permmision
