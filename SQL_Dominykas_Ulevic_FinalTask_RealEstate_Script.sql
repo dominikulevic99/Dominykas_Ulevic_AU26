@@ -644,33 +644,55 @@ SELECT *
 FROM real_estate.real_estate_transactions;
 -- Creating view
 CREATE OR REPLACE VIEW real_estate.latest_quarter_analytics AS WITH latest_date AS (
-        SELECT MAX(transaction_date) AS max_transaction_date,
-            FROM real_estate_transactions
+        SELECT MAX(transaction_date) AS max_transaction_date
+        FROM real_estate.real_estate_transactions
     ),
-    lates_quarter(
-        SELECT DATE_TRUNK('quarter', max_transaction_date) AS quarter_star,
-            DATE_TRUNK('quarter', max_transaction_date) + INTERVAL '3 months' AS next_quarter_start
+    latest_quarter AS (
+        SELECT DATE_TRUNC('quarter', max_transaction_date) AS quarter_start,
+            DATE_TRUNC('quarter', max_transaction_date) + INTERVAL '3 months' AS next_quarter_start
         FROM latest_date
     ),
-    payment_total AS(
+    payment_totals AS (
         SELECT transaction_id,
-            SUM(amount) AS total_amount
+            SUM(amount) AS total_paid
         FROM real_estate.payments
         GROUP BY transaction_id
     )
 SELECT p.description AS property_description,
-    c.client_name || ' ' || c.last_name AS client_name,
-    a.agent_name || ' ' || a.last_name AS agent_name,
-    t.transaction_type AS transaction_type,
-    t.transaction_date AS transaction_date,
-    t.final_price AS final_price,
+    c.first_name || ' ' || c.last_name AS client_name,
+    a.first_name || ' ' || a.last_name AS agent_name,
+    t.transaction_type,
+    t.transaction_date,
+    t.final_price,
     COALESCE(pt.total_paid, 0) AS total_paid,
     t.status AS transaction_status
-FROM real_esate_transactions AS t
-    JOIN properties AS p ON p.property_id = t.property_id
-    JOIN clients AS c ON t.client_id = c.client_id
-    JOIN agents AS a ON t.agent_id = a.agent_id
-    LEFT JOIN paument_totals AS pt ON pt.transaction_id = t.transaction_id
+FROM real_estate.real_estate_transactions AS t
+    JOIN real_estate.properties AS p ON p.property_id = t.property_id
+    JOIN real_estate.clients AS c ON c.client_id = t.client_id
+    JOIN real_estate.agents AS a ON a.agent_id = t.agent_id
+    LEFT JOIN payment_totals AS pt ON pt.transaction_id = t.transaction_id
     CROSS JOIN latest_quarter AS q
 WHERE t.transaction_date >= q.quarter_start
     AND t.transaction_date < q.next_quarter_start;
+-- check
+-- Create a login role with limited privileges
+CREATE ROLE manager LOGIN PASSWORD 'manager_password' NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT;
+-- Allow connection to the database
+GRANT CONNECT ON DATABASE real_estate_db TO manager;
+-- Allow access to the schema
+GRANT USAGE ON SCHEMA real_estate TO manager;
+-- Allow only SELECT on existing tables
+GRANT SELECT ON ALL TABLES IN SCHEMA real_estate TO manager;
+-- Ensure future tables also receive SELECT permission
+ALTER DEFAULT PRIVILEGES IN SCHEMA real_estate
+GRANT SELECT ON TABLES TO manager;
+-- check 
+SET ROLE manager;
+SELECT *
+FROM real_estate.properties;
+-- succeeds
+UPDATE real_estate.properties
+SET price = 999999
+WHERE property_id = 1;
+-- permission denied
+RESET ROLE;
