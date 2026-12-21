@@ -96,7 +96,6 @@ SELECT t.calendar_quarter_desc,
         ),
         2
     ) moving_sales -- ROWS fucntion in this case allows no calculate average of current and two previuos rows
-SELECT
 FROM sh.sales AS s
     JOIN sh.times AS t ON t.time_id = s.time_id
 GROUP BY t.calendar_quarter_desc
